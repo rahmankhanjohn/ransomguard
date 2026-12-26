@@ -4,7 +4,7 @@
 
 ## Why this exists
 
-Ransomware attacks are increasing in frequency and sophistication. Existing solutions like commercial EDR platforms are expensive and often locked to specific cloud providers. **vm2osp** fills that gap - it's an open-source VM-to-OpenStack migration tool that fills the gap Coriolis leaves for Mirantis OpenStack users.
+Ransomware attacks are increasing in frequency and sophistication. Existing solutions like commercial EDR platforms are expensive and often locked to specific cloud providers. **ransomguard** fills that gap - it's an open-source, vendor-agnostic ransomware protection platform that works across cloud, on-premises, and hybrid environments.
 
 **ransomguard** is different - it's an open-source, vendor-agnostic ransomware protection platform that works across:
 - **Cloud**: AWS, GCP, Azure, OpenStack (including Mirantis OpenStack)
@@ -103,7 +103,7 @@ ransomguard scan --dir /var/www/html --report /tmp/report.json
 ransomguard protect --dir /var/www/html
 
 # Protect with custom blocked extensions
-ransomgrep protect --dir /var/www/html --rule "/var/www/html,.encrypted,.locked,.crypt"
+ransomguard protect --dir /var/www/html --rule "/var/www/html,.encrypted,.locked,.crypt"
 ```
 
 ### Recover from a ransomware attack
