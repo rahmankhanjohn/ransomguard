@@ -11,15 +11,15 @@ import (
 
 // DetectionResult represents the result of a ransomware detection scan.
 type DetectionResult struct {
-	FilePath       string    `json:"file_path"`
-	RiskScore      float64   `json:"risk_score"`     // 0.0 to 1.0
-	IsSuspicious   bool      `json:"is_suspicious"`
-	Reasons        []string  `json:"reasons"`
-	ScannedAt      time.Time `json:"scanned_at"`
-	FileSize       int64     `json:"file_size"`
-	Entropy        float64   `json:"entropy"`        // Shannon entropy (0-8)
-	FileExtension  string    `json:"file_extension"`
-	IsKnownRansomExt bool     `json:"is_known_ransom_ext"`
+	FilePath         string    `json:"file_path"`
+	RiskScore        float64   `json:"risk_score"` // 0.0 to 1.0
+	IsSuspicious     bool      `json:"is_suspicious"`
+	Reasons          []string  `json:"reasons"`
+	ScannedAt        time.Time `json:"scanned_at"`
+	FileSize         int64     `json:"file_size"`
+	Entropy          float64   `json:"entropy"` // Shannon entropy (0-8)
+	FileExtension    string    `json:"file_extension"`
+	IsKnownRansomExt bool      `json:"is_known_ransom_ext"`
 }
 
 // KnownRansomExtensions lists known ransomware file extensions.
@@ -43,15 +43,15 @@ var KnownRansomExtensions = map[string]bool{
 
 // SuspiciousExtensions lists suspicious file extensions often used by ransomware.
 var SuspiciousExtensions = map[string]bool{
-	".locked":   true,
+	".locked":    true,
 	".encrypted": true,
-	".enc":     true,
-	".crypt":   true,
-	".crypto":   true,
-	".ransom":   true,
-	".lock":     true,
-	".wannacry": true,
-	".wcry":     true,
+	".enc":       true,
+	".crypt":     true,
+	".crypto":    true,
+	".ransom":    true,
+	".lock":      true,
+	".wannacry":  true,
+	".wcry":      true,
 }
 
 // Detector scans files for ransomware indicators.
@@ -74,9 +74,9 @@ func (d *Detector) ScanFile(filePath string) (*DetectionResult, error) {
 	}
 
 	result := &DetectionResult{
-		FilePath:    filePath,
-		FileSize:    info.Size(),
-		ScannedAt:   time.Now(),
+		FilePath:  filePath,
+		FileSize:  info.Size(),
+		ScannedAt: time.Now(),
 	}
 
 	// Get file extension

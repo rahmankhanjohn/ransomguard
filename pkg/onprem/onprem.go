@@ -10,10 +10,10 @@ import (
 type HypervisorType string
 
 const (
-	HypervisorKVM     HypervisorType = "kvm"
-	HypervisorVMware  HypervisorType = "vmware"
-	HypervisorHyperV  HypervisorType = "hyperv"
-	HypervisorXen     HypervisorType = "xen"
+	HypervisorKVM    HypervisorType = "kvm"
+	HypervisorVMware HypervisorType = "vmware"
+	HypervisorHyperV HypervisorType = "hyperv"
+	HypervisorXen    HypervisorType = "xen"
 )
 
 // VMInfo represents a virtual machine on a hypervisor.
@@ -33,63 +33,63 @@ type VMInfo struct {
 
 // DiskInfo represents a virtual disk.
 type DiskInfo struct {
-	ID          string `json:"id"`
-	Path        string `json:"path"`      // Path to disk image on host
-	SizeGB      int    `json:"size_gb"`
-	Format      string `json:"format"`   // qcow2, raw, vmdk
-	Controller  string `json:"controller"` // ide, scsi, virtio
-	Bootable    bool   `json:"bootable"`
+	ID         string `json:"id"`
+	Path       string `json:"path"` // Path to disk image on host
+	SizeGB     int    `json:"size_gb"`
+	Format     string `json:"format"`     // qcow2, raw, vmdk
+	Controller string `json:"controller"` // ide, scsi, virtio
+	Bootable   bool   `json:"bootable"`
 }
 
 // NetworkInfo represents a virtual network interface.
 type NetworkInfo struct {
-	Device   string `json:"device"`   // e.g., eth0, ens192
-	MAC      string `json:"mac"`      // MAC address
-	IP       string `json:"ip"`       // IP address
-	Model    string `json:"model"`    // e.g., virtio, e1000, vmxnet3
-	Network  string `json:"network"`  // Network name
+	Device  string `json:"device"`  // e.g., eth0, ens192
+	MAC     string `json:"mac"`     // MAC address
+	IP      string `json:"ip"`      // IP address
+	Model   string `json:"model"`   // e.g., virtio, e1000, vmxnet3
+	Network string `json:"network"` // Network name
 }
 
 // SnapshotInfo represents a VM snapshot on a hypervisor.
 type SnapshotInfo struct {
-	ID          string    `json:"id"`
-	Name        string    `json:"name"`
-	VMID        string    `json:"vm_id"`
-	Hypervisor  HypervisorType `json:"hypervisor"`
-	Status      string    `json:"status"`       // creating, ready, failed, deleting
-	SizeGB      int       `json:"size_gb"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID         string         `json:"id"`
+	Name       string         `json:"name"`
+	VMID       string         `json:"vm_id"`
+	Hypervisor HypervisorType `json:"hypervisor"`
+	Status     string         `json:"status"` // creating, ready, failed, deleting
+	SizeGB     int            `json:"size_gb"`
+	CreatedAt  time.Time      `json:"created_at"`
 }
 
 // HypervisorInterface defines the interface for hypervisor operations.
 type HypervisorInterface interface {
 	// ListVMs lists all VMs on the hypervisor.
 	ListVMs() ([]VMInfo, error)
-	
+
 	// GetVM returns details for a specific VM.
 	GetVM(vmID string) (*VMInfo, error)
-	
+
 	// CreateSnapshot creates a snapshot of a VM.
 	CreateSnapshot(vmID, name string) (*SnapshotInfo, error)
-	
+
 	// DeleteSnapshot deletes a VM snapshot.
 	DeleteSnapshot(snapshotID string) error
-	
+
 	// ListSnapshots lists snapshots for a VM.
 	ListSnapshots(vmID string) ([]SnapshotInfo, error)
-	
+
 	// CreateVMFromSnapshot creates a VM from a snapshot.
 	CreateVMFromSnapshot(snapshotID, name string) (*VMInfo, error)
-	
+
 	// StartVM starts a VM.
 	StartVM(vmID string) error
-	
+
 	// StopVM stops a VM.
 	StopVM(vmID string) error
-	
+
 	// SuspendVM suspends a VM.
 	SuspendVM(vmID string) error
-	
+
 	// ResumeVM resumes a suspended VM.
 	ResumeVM(vmID string) error
 }
@@ -126,7 +126,7 @@ func (m *Manager) GetHypervisor(hypervisorType HypervisorType) (HypervisorInterf
 func (m *Manager) ListAllVMs() ([]VMInfo, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	var allVMs []VMInfo
 	for hvType, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
@@ -145,7 +145,7 @@ func (m *Manager) ListAllVMs() ([]VMInfo, error) {
 func (m *Manager) ListAllSnapshots() ([]SnapshotInfo, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	var allSnapshots []SnapshotInfo
 	for hvType, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
@@ -171,7 +171,7 @@ func (m *Manager) ListAllSnapshots() ([]SnapshotInfo, error) {
 func (m *Manager) CreateSnapshot(vmID, name string) (*SnapshotInfo, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	// Find which hypervisor this VM belongs to
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
@@ -191,7 +191,7 @@ func (m *Manager) CreateSnapshot(vmID, name string) (*SnapshotInfo, error) {
 func (m *Manager) DeleteSnapshot(snapshotID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -216,7 +216,7 @@ func (m *Manager) DeleteSnapshot(snapshotID string) error {
 func (m *Manager) CreateVMFromSnapshot(snapshotID, name string) (*VMInfo, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -241,7 +241,7 @@ func (m *Manager) CreateVMFromSnapshot(snapshotID, name string) (*VMInfo, error)
 func (m *Manager) StartVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -260,7 +260,7 @@ func (m *Manager) StartVM(vmID string) error {
 func (m *Manager) StopVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -279,7 +279,7 @@ func (m *Manager) StopVM(vmID string) error {
 func (m *Manager) SuspendVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -298,7 +298,7 @@ func (m *Manager) SuspendVM(vmID string) error {
 func (m *Manager) ResumeVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -317,12 +317,12 @@ func (m *Manager) ResumeVM(vmID string) error {
 func (m *Manager) GetStats() map[string]interface{} {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	totalVMs := 0
 	runningVMs := 0
 	stoppedVMs := 0
 	totalSnapshots := 0
-	
+
 	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
@@ -342,7 +342,7 @@ func (m *Manager) GetStats() map[string]interface{} {
 			}
 		}
 	}
-	
+
 	return map[string]interface{}{
 		"total_hypervisors": len(m.hypervisors),
 		"total_vms":         totalVMs,

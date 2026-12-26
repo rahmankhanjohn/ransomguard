@@ -8,17 +8,17 @@ import (
 
 // Row represents a single row in the cost splitting output.
 type Row struct {
-	Allocation  string  `json:"allocation"`
-	Cluster     string  `json:"cluster"`
-	Namespace   string  `json:"namespace"`
-	Controller  string  `json:"controller"`
-	Pod         string  `json:"pod"`
-	Container   string  `json:"container"`
-	Cost        float64 `json:"cost"`
-	GPUCost     float64 `json:"gpu_cost"`
-	SharedCost  float64 `json:"shared_cost"`
-	TotalCost   float64 `json:"total_cost"`
-	Labels      map[string]string `json:"labels"`
+	Allocation string            `json:"allocation"`
+	Cluster    string            `json:"cluster"`
+	Namespace  string            `json:"namespace"`
+	Controller string            `json:"controller"`
+	Pod        string            `json:"pod"`
+	Container  string            `json:"container"`
+	Cost       float64           `json:"cost"`
+	GPUCost    float64           `json:"gpu_cost"`
+	SharedCost float64           `json:"shared_cost"`
+	TotalCost  float64           `json:"total_cost"`
+	Labels     map[string]string `json:"labels"`
 }
 
 // BuildRows converts allocations into sorted output rows.
@@ -66,17 +66,17 @@ func BuildRows(allocations []Allocation) []Row {
 		}
 
 		rows = append(rows, Row{
-			Allocation:  alloc.Name,
-			Cluster:     alloc.Cluster,
-			Namespace:   alloc.Namespace,
-			Controller:  alloc.Controller,
-			Pod:         alloc.Pod,
-			Container:   alloc.Container,
-			Cost:        alloc.Cost,
-			GPUCost:     alloc.GPUCost,
-			SharedCost:  alloc.SharedCost,
-			TotalCost:   totalCost,
-			Labels:      labels,
+			Allocation: alloc.Name,
+			Cluster:    alloc.Cluster,
+			Namespace:  alloc.Namespace,
+			Controller: alloc.Controller,
+			Pod:        alloc.Pod,
+			Container:  alloc.Container,
+			Cost:       alloc.Cost,
+			GPUCost:    alloc.GPUCost,
+			SharedCost: alloc.SharedCost,
+			TotalCost:  totalCost,
+			Labels:     labels,
 		})
 	}
 

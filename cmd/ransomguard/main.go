@@ -114,13 +114,13 @@ func runProtect(dir string, policyFile string, rule string, verbose bool) {
 			exts := parts[1:]
 			ruleID := fmt.Sprintf("rule-%d", time.Now().UnixNano())
 			protectionRule := &protection.ProtectionRule{
-				ID:               ruleID,
-				Name:             "Manual rule: " + rulePath,
-				Path:             rulePath,
-				Recursive:        true,
-				BlockExtensions:  exts,
-				Enabled:          true,
-				CreatedAt:        time.Now(),
+				ID:              ruleID,
+				Name:            "Manual rule: " + rulePath,
+				Path:            rulePath,
+				Recursive:       true,
+				BlockExtensions: exts,
+				Enabled:         true,
+				CreatedAt:       time.Now(),
 			}
 			mgr.AddRule(protectionRule)
 			log.Printf("Added rule: %s -> block extensions: %v", rulePath, exts)

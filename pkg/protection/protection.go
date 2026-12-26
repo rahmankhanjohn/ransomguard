@@ -12,22 +12,22 @@ import (
 type ProtectionStatus string
 
 const (
-	ProtectionStatusActive    ProtectionStatus = "active"
-	ProtectionStatusPaused    ProtectionStatus = "paused"
-	ProtectionStatusDisabled  ProtectionStatus = "disabled"
-	ProtectionStatusError     ProtectionStatus = "error"
+	ProtectionStatusActive   ProtectionStatus = "active"
+	ProtectionStatusPaused   ProtectionStatus = "paused"
+	ProtectionStatusDisabled ProtectionStatus = "disabled"
+	ProtectionStatusError    ProtectionStatus = "error"
 )
 
 // ProtectionRule defines a rule for protecting files/directories.
 type ProtectionRule struct {
-	ID             string   `json:"id"`
-	Name           string   `json:"name"`
-	Path           string   `json:"path"`           // Path to protect
-	Recursive      bool     `json:"recursive"`      // Recursively protect subdirectories
-	BlockExtensions []string `json:"block_extensions"` // Extensions to block
-	AllowList      []string `json:"allow_list"`     // Files/paths to exclude
-	Enabled        bool     `json:"enabled"`
-	CreatedAt      time.Time `json:"created_at"`
+	ID              string    `json:"id"`
+	Name            string    `json:"name"`
+	Path            string    `json:"path"`             // Path to protect
+	Recursive       bool      `json:"recursive"`        // Recursively protect subdirectories
+	BlockExtensions []string  `json:"block_extensions"` // Extensions to block
+	AllowList       []string  `json:"allow_list"`       // Files/paths to exclude
+	Enabled         bool      `json:"enabled"`
+	CreatedAt       time.Time `json:"created_at"`
 }
 
 // ProtectionEvent represents a protection event (blocked access, etc.).
@@ -42,20 +42,20 @@ type ProtectionEvent struct {
 
 // ProtectionManager manages protection rules and events.
 type ProtectionManager struct {
-	rules       map[string]*ProtectionRule
-	rulesMu     sync.RWMutex
-	events      []ProtectionEvent
-	eventsMu    sync.RWMutex
-	status      ProtectionStatus
-	statusMu    sync.RWMutex
+	rules    map[string]*ProtectionRule
+	rulesMu  sync.RWMutex
+	events   []ProtectionEvent
+	eventsMu sync.RWMutex
+	status   ProtectionStatus
+	statusMu sync.RWMutex
 }
 
 // NewProtectionManager creates a new protection manager.
 func NewProtectionManager() *ProtectionManager {
 	return &ProtectionManager{
-		rules:    make(map[string]*ProtectionRule),
-		events:   make([]ProtectionEvent, 0),
-		status:   ProtectionStatusActive,
+		rules:  make(map[string]*ProtectionRule),
+		events: make([]ProtectionEvent, 0),
+		status: ProtectionStatusActive,
 	}
 }
 
@@ -189,16 +189,16 @@ func hasExtension(filePath, ext string) bool {
 func (m *ProtectionManager) ProtectDirectory(dir string, name string) string {
 	ruleID := fmt.Sprintf("rule-%d", time.Now().UnixNano())
 	rule := &ProtectionRule{
-		ID:           ruleID,
-		Name:         name,
-		Path:         dir,
-		Recursive:    true,
+		ID:        ruleID,
+		Name:      name,
+		Path:      dir,
+		Recursive: true,
 		BlockExtensions: []string{
 			".locked", ".encrypted", ".enc", ".crypt", ".crypto",
 			".ransom", ".lock", ".locky", ".cerber", ".zepto",
 			".osiris", ".thor", ".cryptolocker", ".teslacrypt",
 		},
-		Enabled:  true,
+		Enabled:   true,
 		CreatedAt: time.Now(),
 	}
 	m.AddRule(rule)
@@ -228,11 +228,11 @@ func (m *ProtectionManager) GetStats() map[string]interface{} {
 	m.eventsMu.RUnlock()
 
 	return map[string]interface{}{
-		"total_rules":      rulesCount,
-		"enabled_rules":    enabledCount,
-		"total_events":     eventsCount,
-		"high_severity":    highSeverityCount,
-		"status":           string(m.GetStatus()),
+		"total_rules":   rulesCount,
+		"enabled_rules": enabledCount,
+		"total_events":  eventsCount,
+		"high_severity": highSeverityCount,
+		"status":        string(m.GetStatus()),
 	}
 }
 
