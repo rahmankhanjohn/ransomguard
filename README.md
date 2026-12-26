@@ -1,5 +1,10 @@
 # ransomguard - Open Source Ransomware Protection & Recovery
 
+[![Go Version](https://img.shields.io/github/go-mod/go-version/rahmankhanjohn/ransomguard)](https://github.com/rahmankhanjohn/ransomguard)
+[![License](https://img.shields.io/github/license/rahmankhanjohn/ransomguard)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/rahmankhanjohn/ransomguard)](https://github.com/rahmankhanjohn/ransomguard/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/rahmankhanjohn/ransomguard/ci.yml)](https://github.com/rahmankhanjohn/ransomguard/actions)
+
 **RansomGuard** is an open-source ransomware detection, prevention, and recovery tool for cloud and on-premises environments.
 
 ## Why this exists
