@@ -6,17 +6,18 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/rahmankhanjohn/ransomguard/pkg/detector"
-	"github.com/rahmankhanjohn/ransomguard/pkg/orchestration"
+	"github.com/rahmankhanjohn/ransomguard/pkg/protection"
 	"github.com/rahmankhanjohn/ransomguard/pkg/recovery"
 )
 
 func main() {
 	// Global flags
-	configFile := flag.String("config", "", "Path to configuration file")
+	flag.String("config", "", "Path to configuration file")
 	verbose := flag.Bool("verbose", false, "Enable verbose output")
 
 	// Subcommands
@@ -98,7 +99,7 @@ func runProtect(dir string, policyFile string, rule string, verbose bool) {
 	log.Printf("Protecting directory: %s", dir)
 
 	// Create protection manager
-	mgr := protection.NewManager()
+	mgr := protection.NewProtectionManager()
 
 	// Add protection rule for the directory
 	ruleID := mgr.ProtectDirectory(dir, "Protected: "+dir)
@@ -192,7 +193,7 @@ func runRecover(snapshotID string, targetPath string, list bool, create string, 
 func runMonitor(dir string, interval int, verbose bool) {
 	log.Printf("Monitoring directory: %s (interval: %ds)", dir, interval)
 
-	mgr := protection.NewManager()
+	mgr := protection.NewProtectionManager()
 	mgr.ProtectDirectory(dir, "monitored-directory")
 
 	ticker := time.NewTicker(time.Duration(interval) * time.Second)

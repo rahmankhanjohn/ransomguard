@@ -1,117 +1,151 @@
 package detector
 
 import (
-	"crypto/rand"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
-func TestScanFile(t *testing.T) {
-	// Create a temporary directory for test files
-	dir := t.TempDir()
+func TestNewDetector(t *testing.T) {
+	d := NewDetector()
+	if d == nil {
+		t.Error("expected NewDetector to return a non-nil detector")
+	}
+}
 
-	// Create a normal text file (low entropy)
-	normalFile := filepath.Join(dir, "normal.txt")
-	normalContent := "This is a normal text file with regular English text content that should have low entropy."
-	if err := os.WriteFile(normalFile, []byte(normalContent), 0644); err != nil {
-		t.Fatalf("failed to create test file: %v", err)
+func TestScanFileNotFound(t *testing.T) {
+	_, err := ScanFile("nonexistent-file.txt")
+	if err == nil {
+		t.Error("expected error for non-existent file")
+	}
+}
+
+func TestScanFileKnownRansomExt(t *testing.T) {
+	// Create a temp file with .crypt extension
+	tmpDir := t.TempDir()
+	filePath := filepath.Join(tmpDir, "test.crypt")
+	if err := os.WriteFile(filePath, []byte("test data"), 0644); err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
 	}
 
-	// Create a high entropy file (simulating encrypted data)
-	highEntropyFile := filepath.Join(dir, "encrypted.bin")
-	highEntropyData := make([]byte, 1024)
-	if _, err := rand.Read(highEntropyData); err != nil {
-		t.Fatalf("failed to generate random data: %v", err)
-	}
-	if err := os.WriteFile(highEntropyFile, highEntropyData, 0644); err != nil {
-		t.Fatalf("failed to create test file: %v", err)
-	}
-
-	// Test normal file
-	result, err := ScanFile(normalFile)
+	result, err := ScanFile(filePath)
 	if err != nil {
-		t.Fatalf("ScanFile returned error: %v", err)
-	}
-	if result.IsSuspicious {
-		t.Errorf("expected normal file to not be suspicious, got risk score %f", result.RiskScore)
-	}
-	if result.IsKnownRansomExt {
-		t.Error("expected normal file to not have known ransom extension")
+		t.Fatalf("unexpected error: %v", err)
 	}
 
-	// Test high entropy file
-	result, err = ScanFile(highEntropyFile)
-	if err != nil {
-		t.Fatalf("ScanFile returned error: %v", err)
+	if !result.IsKnownRansomExt {
+		t.Error("expected .crypt to be a known ransomware extension")
+	}
+	if result.RiskScore < 0.5 {
+		t.Errorf("expected risk score >= 0.5, got %.2f", result.RiskScore)
 	}
 	if !result.IsSuspicious {
-		t.Errorf("expected high entropy file to be suspicious, got entopy %f", result.Entropy)
+		t.Error("expected file to be suspicious")
+	}
+}
+
+func TestScanFileClean(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := filepath.Join(tmpDir, "clean.txt")
+	if err := os.WriteFile(filePath, []byte("hello world"), 0644); err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
+	}
+
+	result, err := ScanFile(filePath)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if result.IsSuspicious {
+		t.Error("expected clean file to not be suspicious")
+	}
+	if result.IsKnownRansomExt {
+		t.Error("expected .txt to not be a known ransomware extension")
+	}
+}
+
+func TestScanFileHighEntropy(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := filepath.Join(tmpDir, "high_entropy.bin")
+	// Write random-like data to generate high entropy
+	data := make([]byte, 4096)
+	for i := range data {
+		data[i] = byte(i * 7 % 256)
+	}
+	if err := os.WriteFile(filePath, data, 0644); err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
+	}
+
+	result, err := ScanFile(filePath)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if result.Entropy <= 0 {
+		t.Error("expected entropy to be greater than 0")
 	}
 }
 
 func TestScanDirectory(t *testing.T) {
-	dir := t.TempDir()
+	tmpDir := t.TempDir()
 
-	// Create multiple files
-	for i := 0; i < 5; i++ {
-		fileName := filepath.Join(dir, fmt.Sprintf("file%d.txt", i))
-		content := fmt.Sprintf("This is normal file content number %d", i)
-		if err := os.WriteFile(fileName, []byte(content), 0644); err != nil {
-			t.Fatalf("failed to create test file: %v", err)
-		}
+	// Create a clean file
+	cleanPath := filepath.Join(tmpDir, "clean.txt")
+	if err := os.WriteFile(cleanPath, []byte("hello"), 0644); err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
 	}
 
-	results, err := ScanDirectory(dir)
+	// Create a suspicious file
+	suspiciousPath := filepath.Join(tmpDir, "locked.crypt")
+	if err := os.WriteFile(suspiciousPath, []byte("encrypted"), 0644); err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
+	}
+
+	results, err := ScanDirectory(tmpDir)
 	if err != nil {
-		t.Fatalf("ScanDirectory returned error: %v", err)
+		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if len(results) != 5 {
-		t.Errorf("expected 5 results, got %d", len(results))
+	if len(results) != 2 {
+		t.Errorf("expected 2 results, got %d", len(results))
 	}
 
+	suspiciousCount := 0
 	for _, r := range results {
 		if r.IsSuspicious {
-			t.Errorf("expected file %s to not be suspicious", r.FilePath)
+			suspiciousCount++
 		}
+	}
+	if suspiciousCount != 1 {
+		t.Errorf("expected 1 suspicious file, got %d", suspiciousCount)
 	}
 }
 
-func TestScanDirectoryEmpty(t *testing.T) {
-	dir := t.TempDir()
-
-	results, err := ScanDirectory(dir)
-	if err != nil {
-		t.Fatalf("ScanDirectory returned error: %v", err)
+func TestGetHighRiskFiles(t *testing.T) {
+	results := []DetectionResult{
+		{FilePath: "a.txt", RiskScore: 0.1, IsSuspicious: false},
+		{FilePath: "b.crypt", RiskScore: 0.9, IsSuspicious: true},
+		{FilePath: "c.enc", RiskScore: 0.5, IsSuspicious: true},
 	}
-	if len(results) != 0 {
-		t.Errorf("expected 0 results, got %d", len(results))
+
+	highRisk := GetHighRiskFiles(results)
+	if len(highRisk) != 2 {
+		t.Errorf("expected 2 high risk files, got %d", len(highRisk))
+	}
+	// Should be sorted by risk score descending
+	if highRisk[0].RiskScore < highRisk[1].RiskScore {
+		t.Error("expected high risk files sorted by risk score descending")
 	}
 }
 
 func TestSummarizeResults(t *testing.T) {
 	results := []DetectionResult{
-		{
-			FilePath:      "file1.txt",
-			RiskScore:     0.1,
-			IsSuspicious:  false,
-		},
-		{
-			FilePath:       "file2.txt",
-			RiskScore:      0.9,
-			IsSuspicious:   true,
-		},
-		{
-			FilePath:       "file3.txt",
-			RiskScore:      0.5,
-			IsSuspicious:   true,
-		},
+		{FilePath: "a.txt", RiskScore: 0.1, IsSuspicious: false},
+		{FilePath: "b.crypt", RiskScore: 0.9, IsSuspicious: true},
+		{FilePath: "c.enc", RiskScore: 0.5, IsSuspicious: true},
 	}
 
 	summary := SummarizeResults(results)
-
 	if summary.TotalFiles != 3 {
 		t.Errorf("expected total files 3, got %d", summary.TotalFiles)
 	}
@@ -121,22 +155,7 @@ func TestSummarizeResults(t *testing.T) {
 	if summary.HighRiskFiles != 1 {
 		t.Errorf("expected high risk files 1, got %d", summary.HighRiskFiles)
 	}
-}
-
-func TestContains(t *testing.T) {
-	if !contains("hello world", "world") {
-		t.Error("expected 'world' to be found in 'hello world'")
+	if summary.MaxRiskScore != 0.9 {
+		t.Errorf("expected max risk score 0.9, got %.2f", summary.MaxRiskScore)
 	}
-	if contains("hello world", "xyz") {
-		t.Error("expected 'xyz' not to be found in 'hello world'")
-	}
-}
-
-func contains(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
 }

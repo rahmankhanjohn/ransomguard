@@ -173,7 +173,7 @@ func (m *Manager) CreateSnapshot(vmID, name string) (*SnapshotInfo, error) {
 	defer m.mu.RUnlock()
 	
 	// Find which hypervisor this VM belongs to
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -192,7 +192,7 @@ func (m *Manager) DeleteSnapshot(snapshotID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -217,7 +217,7 @@ func (m *Manager) CreateVMFromSnapshot(snapshotID, name string) (*VMInfo, error)
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -242,7 +242,7 @@ func (m *Manager) StartVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -261,7 +261,7 @@ func (m *Manager) StopVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -280,7 +280,7 @@ func (m *Manager) SuspendVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -299,7 +299,7 @@ func (m *Manager) ResumeVM(vmID string) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -323,7 +323,7 @@ func (m *Manager) GetStats() map[string]interface{} {
 	stoppedVMs := 0
 	totalSnapshots := 0
 	
-	for hvType, hv := range m.hypervisors {
+	for _, hv := range m.hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue

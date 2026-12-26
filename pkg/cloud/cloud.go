@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"fmt"
+	"sync"
 	"time"
 )
 
@@ -129,7 +130,7 @@ func (m *Manager) ListAllInstances(region string) ([]InstanceInfo, error) {
 	defer m.mu.RUnlock()
 	
 	var allInstances []InstanceInfo
-	for provider, client := range m.providers {
+	for _, client := range m.providers {
 		instances, err := client.ListInstances(region)
 		if err != nil {
 			// Log error but continue with other providers
@@ -146,7 +147,7 @@ func (m *Manager) ListAllVolumes(region string) ([]VolumeInfo, error) {
 	defer m.mu.RUnlock()
 	
 	var allVolumes []VolumeInfo
-	for provider, client := range m.providers {
+	for _, client := range m.providers {
 		volumes, err := client.ListVolumes(region)
 		if err != nil {
 			continue
@@ -162,7 +163,7 @@ func (m *Manager) ListAllSnapshots(region string) ([]SnapshotInfo, error) {
 	defer m.mu.RUnlock()
 	
 	var allSnapshots []SnapshotInfo
-	for provider, client := range m.providers {
+	for _, client := range m.providers {
 		snapshots, err := client.ListSnapshots(region)
 		if err != nil {
 			continue
