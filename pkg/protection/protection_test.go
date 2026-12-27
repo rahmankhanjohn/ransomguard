@@ -251,3 +251,49 @@ func TestProtectionEventJSON(t *testing.T) {
 		t.Error("expected non-empty JSON")
 	}
 }
+
+func TestIsPathUnderBoundary(t *testing.T) {
+	if isPathUnder("/var/wwwx", "/var/www") {
+		t.Error("expected /var/wwwx to not be under /var/www")
+	}
+	if !isPathUnder("/var/www/file.txt", "/var/www") {
+		t.Error("expected /var/www/file.txt to be under /var/www")
+	}
+	if !isPathUnder("/var/www", "/var/www") {
+		t.Error("expected exact match to be under the directory")
+	}
+	if isPathUnder("/var/www/file", "") {
+		t.Error("expected empty directory to match nothing")
+	}
+	if !isPathUnder("/var/www/file", "/var/www/") {
+		t.Error("expected trailing-separator directory to match children")
+	}
+}
+
+func TestHasExtensionEmpty(t *testing.T) {
+	if hasExtension("/var/www/file.txt", "") {
+		t.Error("expected empty extension to match nothing")
+	}
+	if !hasExtension("/var/www/file.crypt", ".crypt") {
+		t.Error("expected .crypt to match")
+	}
+}
+
+func TestCheckFileMisconfiguredRuleMatchesNothing(t *testing.T) {
+	m := NewProtectionManager()
+	m.AddRule(&ProtectionRule{
+		ID: "empty-path", Name: "Empty path", Path: "",
+		BlockExtensions: []string{".crypt"}, Enabled: true,
+	})
+	if blocked, _ := m.CheckFile("/etc/important.crypt"); blocked {
+		t.Error("expected rule with empty path to not block arbitrary files")
+	}
+
+	m.AddRule(&ProtectionRule{
+		ID: "empty-ext", Name: "Empty ext", Path: "/data",
+		BlockExtensions: []string{""}, Enabled: true,
+	})
+	if blocked, _ := m.CheckFile("/data/important.txt"); blocked {
+		t.Error("expected rule with empty extension to not block arbitrary files")
+	}
+}

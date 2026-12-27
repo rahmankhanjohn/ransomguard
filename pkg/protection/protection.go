@@ -175,13 +175,31 @@ func isPathAllowed(filePath string, allowList []string) bool {
 	return false
 }
 
-// isPathUnder checks if a path is under a given directory.
+// isPathUnder checks if a file path is under a given directory (or is the
+// directory itself). An empty dir matches nothing. Both separators are
+// accepted so rules written with "/" also work on Windows.
 func isPathUnder(filePath, dir string) bool {
-	return len(filePath) >= len(dir) && filePath[:len(dir)] == dir
+	if dir == "" {
+		return false
+	}
+	if filePath == dir {
+		return true
+	}
+	if len(filePath) <= len(dir) || filePath[:len(dir)] != dir {
+		return false
+	}
+	// "/var/www/file" is under "/var/www", but "/var/wwwfoo" is not.
+	next := filePath[len(dir)]
+	trailing := dir[len(dir)-1]
+	return next == '/' || next == '\\' || trailing == '/' || trailing == '\\'
 }
 
-// hasExtension checks if a file has the given extension.
+// hasExtension checks if a file has the given extension. An empty extension
+// matches nothing, so a misconfigured rule cannot block every file.
 func hasExtension(filePath, ext string) bool {
+	if ext == "" {
+		return false
+	}
 	return len(filePath) >= len(ext) && filePath[len(filePath)-len(ext):] == ext
 }
 

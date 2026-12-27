@@ -122,13 +122,24 @@ func (m *Manager) GetHypervisor(hypervisorType HypervisorType) (HypervisorInterf
 	return hv, ok
 }
 
-// ListAllVMs lists VMs across all hypervisors.
-func (m *Manager) ListAllVMs() ([]VMInfo, error) {
+// snapshotHypervisors returns a copy of the registered hypervisors so callers
+// can invoke network operations without holding the manager lock.
+func (m *Manager) snapshotHypervisors() map[HypervisorType]HypervisorInterface {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	hvs := make(map[HypervisorType]HypervisorInterface, len(m.hypervisors))
+	for k, v := range m.hypervisors {
+		hvs[k] = v
+	}
+	return hvs
+}
+
+// ListAllVMs lists VMs across all hypervisors.
+func (m *Manager) ListAllVMs() ([]VMInfo, error) {
+	hypervisors := m.snapshotHypervisors()
 
 	var allVMs []VMInfo
-	for hvType, hv := range m.hypervisors {
+	for hvType, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -143,11 +154,10 @@ func (m *Manager) ListAllVMs() ([]VMInfo, error) {
 
 // ListAllSnapshots lists snapshots across all hypervisors.
 func (m *Manager) ListAllSnapshots() ([]SnapshotInfo, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
 	var allSnapshots []SnapshotInfo
-	for hvType, hv := range m.hypervisors {
+	for hvType, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -169,11 +179,10 @@ func (m *Manager) ListAllSnapshots() ([]SnapshotInfo, error) {
 
 // CreateSnapshot creates a snapshot of a VM on its hypervisor.
 func (m *Manager) CreateSnapshot(vmID, name string) (*SnapshotInfo, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
 	// Find which hypervisor this VM belongs to
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -189,10 +198,9 @@ func (m *Manager) CreateSnapshot(vmID, name string) (*SnapshotInfo, error) {
 
 // DeleteSnapshot deletes a snapshot on its hypervisor.
 func (m *Manager) DeleteSnapshot(snapshotID string) error {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -214,10 +222,9 @@ func (m *Manager) DeleteSnapshot(snapshotID string) error {
 
 // CreateVMFromSnapshot creates a VM from a snapshot on its hypervisor.
 func (m *Manager) CreateVMFromSnapshot(snapshotID, name string) (*VMInfo, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -239,10 +246,9 @@ func (m *Manager) CreateVMFromSnapshot(snapshotID, name string) (*VMInfo, error)
 
 // StartVM starts a VM on its hypervisor.
 func (m *Manager) StartVM(vmID string) error {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -258,10 +264,9 @@ func (m *Manager) StartVM(vmID string) error {
 
 // StopVM stops a VM on its hypervisor.
 func (m *Manager) StopVM(vmID string) error {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -277,10 +282,9 @@ func (m *Manager) StopVM(vmID string) error {
 
 // SuspendVM suspends a VM on its hypervisor.
 func (m *Manager) SuspendVM(vmID string) error {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -296,10 +300,9 @@ func (m *Manager) SuspendVM(vmID string) error {
 
 // ResumeVM resumes a suspended VM on its hypervisor.
 func (m *Manager) ResumeVM(vmID string) error {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -315,15 +318,14 @@ func (m *Manager) ResumeVM(vmID string) error {
 
 // GetStats returns hypervisor statistics.
 func (m *Manager) GetStats() map[string]interface{} {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	hypervisors := m.snapshotHypervisors()
 
 	totalVMs := 0
 	runningVMs := 0
 	stoppedVMs := 0
 	totalSnapshots := 0
 
-	for _, hv := range m.hypervisors {
+	for _, hv := range hypervisors {
 		vms, err := hv.ListVMs()
 		if err != nil {
 			continue
@@ -344,7 +346,7 @@ func (m *Manager) GetStats() map[string]interface{} {
 	}
 
 	return map[string]interface{}{
-		"total_hypervisors": len(m.hypervisors),
+		"total_hypervisors": len(hypervisors),
 		"total_vms":         totalVMs,
 		"running_vms":       runningVMs,
 		"stopped_vms":       stoppedVMs,

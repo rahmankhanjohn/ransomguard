@@ -164,21 +164,23 @@ func (m *RecoveryManager) RestoreFromSnapshot(snapshotID, targetPath string) (*R
 	return operation, nil
 }
 
-// performRestore performs the actual restore operation.
+// performRestore performs the actual restore operation. All mutations of the
+// shared operation happen under the manager's mutex so concurrent readers
+// (GetOperation, ListOperations) never observe unsynchronized writes.
 func (m *RecoveryManager) performRestore(operation *RecoveryOperation, rp *RecoveryPoint) {
-	defer func() {
-		m.operationsMu.Lock()
-		m.operations[operation.ID] = operation
-		m.operationsMu.Unlock()
-	}()
-
 	// Simulate restore process
 	// In production, this would copy files from the snapshot to the target path
 
-	operation.Status = RecoveryStatusInProgress
-
 	// Simulate work
 	time.Sleep(2 * time.Second)
+
+	m.operationsMu.Lock()
+	defer m.operationsMu.Unlock()
+
+	// A concurrent CancelOperation must win over the simulated completion.
+	if operation.Status == RecoveryStatusCancelled {
+		return
+	}
 
 	// Simulate restoring files
 	operation.FilesRestored = 42
@@ -186,6 +188,7 @@ func (m *RecoveryManager) performRestore(operation *RecoveryOperation, rp *Recov
 
 	operation.Status = RecoveryStatusCompleted
 	operation.CompletedAt = time.Now()
+	m.operations[operation.ID] = operation
 }
 
 // GetOperation returns a recovery operation by ID.

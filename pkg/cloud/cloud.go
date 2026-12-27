@@ -126,11 +126,16 @@ func (m *Manager) GetProvider(provider CloudProvider) (CloudInterface, bool) {
 
 // ListAllInstances lists instances across all registered providers.
 func (m *Manager) ListAllInstances(region string) ([]InstanceInfo, error) {
+	// Snapshot the clients so provider calls run without holding the lock.
 	m.mu.RLock()
-	defer m.mu.RUnlock()
+	clients := make([]CloudInterface, 0, len(m.providers))
+	for _, client := range m.providers {
+		clients = append(clients, client)
+	}
+	m.mu.RUnlock()
 
 	var allInstances []InstanceInfo
-	for _, client := range m.providers {
+	for _, client := range clients {
 		instances, err := client.ListInstances(region)
 		if err != nil {
 			// Log error but continue with other providers
@@ -144,10 +149,14 @@ func (m *Manager) ListAllInstances(region string) ([]InstanceInfo, error) {
 // ListAllVolumes lists volumes across all providers.
 func (m *Manager) ListAllVolumes(region string) ([]VolumeInfo, error) {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
+	clients := make([]CloudInterface, 0, len(m.providers))
+	for _, client := range m.providers {
+		clients = append(clients, client)
+	}
+	m.mu.RUnlock()
 
 	var allVolumes []VolumeInfo
-	for _, client := range m.providers {
+	for _, client := range clients {
 		volumes, err := client.ListVolumes(region)
 		if err != nil {
 			continue
@@ -160,10 +169,14 @@ func (m *Manager) ListAllVolumes(region string) ([]VolumeInfo, error) {
 // ListAllSnapshots lists snapshots across all providers.
 func (m *Manager) ListAllSnapshots(region string) ([]SnapshotInfo, error) {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
+	clients := make([]CloudInterface, 0, len(m.providers))
+	for _, client := range m.providers {
+		clients = append(clients, client)
+	}
+	m.mu.RUnlock()
 
 	var allSnapshots []SnapshotInfo
-	for _, client := range m.providers {
+	for _, client := range clients {
 		snapshots, err := client.ListSnapshots(region)
 		if err != nil {
 			continue

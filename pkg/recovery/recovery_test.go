@@ -298,3 +298,63 @@ func TestRecoveryOperationJSON(t *testing.T) {
 		t.Error("expected non-empty JSON")
 	}
 }
+
+func TestRestoreRespectsCancellation(t *testing.T) {
+	tmpDir := t.TempDir()
+	m := NewRecoveryManager(tmpDir)
+
+	rp, err := m.CreateRecoveryPoint("backup", "/var/www/html")
+	if err != nil {
+		t.Fatalf("CreateRecoveryPoint returned error: %v", err)
+	}
+
+	op, err := m.RestoreFromSnapshot(rp.ID, "/tmp/target")
+	if err != nil {
+		t.Fatalf("RestoreFromSnapshot returned error: %v", err)
+	}
+
+	if err := m.CancelOperation(op.ID); err != nil {
+		t.Fatalf("CancelOperation returned error: %v", err)
+	}
+
+	// Wait out the simulated restore window; the cancelled status must win.
+	time.Sleep(2500 * time.Millisecond)
+
+	got, ok := m.GetOperation(op.ID)
+	if !ok {
+		t.Fatal("expected operation to exist after cancel")
+	}
+	if got.Status != RecoveryStatusCancelled {
+		t.Errorf("expected status to stay cancelled after restore window, got %s", got.Status)
+	}
+}
+
+func TestRestoreOperationCompletesWithConcurrentReads(t *testing.T) {
+	tmpDir := t.TempDir()
+	m := NewRecoveryManager(tmpDir)
+
+	rp, err := m.CreateRecoveryPoint("backup", "/var/www/html")
+	if err != nil {
+		t.Fatalf("CreateRecoveryPoint returned error: %v", err)
+	}
+
+	op, err := m.RestoreFromSnapshot(rp.ID, "/tmp/target")
+	if err != nil {
+		t.Fatalf("RestoreFromSnapshot returned error: %v", err)
+	}
+
+	// Poll while the background restore runs; with -race this catches
+	// unsynchronized access to the shared operation struct.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		got, ok := m.GetOperation(op.ID)
+		if !ok {
+			t.Fatal("expected operation to be findable during restore")
+		}
+		if got.Status == RecoveryStatusCompleted {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("expected restore to complete within 5s")
+}

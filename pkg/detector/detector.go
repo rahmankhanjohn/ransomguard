@@ -2,6 +2,7 @@ package detector
 
 import (
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -143,8 +144,11 @@ func calculateFileEntropy(path string) (float64, error) {
 				total++
 			}
 		}
-		if err != nil {
+		if err == io.EOF {
 			break
+		}
+		if err != nil {
+			return 0, fmt.Errorf("failed to read file: %w", err)
 		}
 	}
 
